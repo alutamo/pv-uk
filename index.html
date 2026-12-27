@@ -3,6 +3,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Help Olivia Fight Cancer — Emergency Medical Appeal</title>
+<link rel="preconnect" href="https://cdn.utmify.com.br" crossorigin>
+<link rel="preconnect" href="https://connect.facebook.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.utmify.com.br">
+<link rel="dns-prefetch" href="https://connect.facebook.net">
 <!-- UTMify UTMs Script (Stripe Payment Links: injects client_reference_id + UTMs) -->
 <script
   src="https://cdn.utmify.com.br/scripts/utms/latest.js"
@@ -888,53 +892,52 @@
     setTimeout(startFakeDonations, Math.random() * 5000 + 55000);
   }
 
-  // Defensive Stripe client_reference_id & UTM pass-through (fallback if clicked before latest.js finishes)
-  function ensureStripeTrackingParams(rawHref) {
+  // Non-intrusive UTM fallback (leaves client_reference_id exclusively to UTMify latest.js)
+  function ensureStripeUtmFallback(rawHref) {
     try {
       const targetUrl = new URL(rawHref, window.location.href);
       if (!targetUrl.hostname.includes('stripe.com')) return rawHref;
       const pageParams = new URLSearchParams(window.location.search);
       const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
-      const getVal = (k) => pageParams.get(k) || (function(){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } })();
-
       utmKeys.forEach(k => {
-        const v = getVal(k);
+        const v = pageParams.get(k);
         if (v && !targetUrl.searchParams.get(k)) targetUrl.searchParams.set(k, v);
       });
-
-      if (!targetUrl.searchParams.get('client_reference_id')) {
-        const cleanPart = (val) => {
-          if (!val) return '';
-          const first = val.split('::')[0];
-          const extracted = first.includes('|') ? first.substring(first.lastIndexOf('|') + 1) : first;
-          return extracted.replace(/[^A-Za-z0-9_-]/g, '');
-        };
-        const parts = utmKeys.map(k => cleanPart(getVal(k)));
-        if (parts.some(Boolean)) {
-          targetUrl.searchParams.set('client_reference_id', parts.join('__').slice(0, 200));
-        }
-      }
       return targetUrl.toString();
     } catch (e) {
       return rawHref;
     }
   }
 
-  function hydrateStripeFallbackLinks() {
+  // Hold navigation 250ms so UTMify pixel.js finishes sending InitiateCheckout before leaving the page
+  function bindStripeCheckoutDelay() {
+    let navigating = false;
     document.querySelectorAll('a.donate-card[href*="stripe.com"]').forEach(link => {
-      link.href = ensureStripeTrackingParams(link.href);
-      if (!link.dataset.stripeRefBound) {
-        link.dataset.stripeRefBound = '1';
-        link.addEventListener('click', function() {
-          this.href = ensureStripeTrackingParams(this.href);
-        });
-      }
+      if (link.dataset.stripeDelayBound) return;
+      link.dataset.stripeDelayBound = '1';
+      link.addEventListener('click', function(e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        if (navigating) return;
+        navigating = true;
+        const linkEl = this;
+        setTimeout(() => {
+          const dest = ensureStripeUtmFallback(linkEl.href);
+          window.location.href = dest;
+          setTimeout(() => { navigating = false; }, 1500);
+        }, 250);
+      });
     });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindStripeCheckoutDelay);
+  } else {
+    bindStripeCheckoutDelay();
   }
 
   window.addEventListener('load', () => {
     updateProgress();
-    hydrateStripeFallbackLinks();
   });
 </script>
 
