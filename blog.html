@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Everything For — Everyday Living, Style &amp; Practical Guides</title>
+  <meta name="description" content="Everything For is an independent editorial guide covering everyday style, wardrobe essentials, practical living, and seasonal lookbooks.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ef-bg: #faf9f6;
+      --ef-card: #ffffff;
+      --ef-ink: #18181b;
+      --ef-muted: #52525b;
+      --ef-soft: #71717a;
+      --ef-line: #e4e4e7;
+      --ef-accent: #1e3a5f;
+      --ef-accent-soft: #eef4fa;
+    }
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--ef-bg);
+      color: var(--ef-ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    img { display: block; max-width: 100%; }
+
+    .ef-wrap { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+    .ef-header {
+      background: var(--ef-card);
+      border-bottom: 1px solid var(--ef-line);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .ef-head-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 0;
+      flex-wrap: wrap;
+    }
+    .ef-brand {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--ef-ink);
+    }
+    .ef-brand span { color: var(--ef-accent); }
+    .ef-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ef-pill {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--ef-muted);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    .ef-pill:hover { color: var(--ef-ink); background: #f4f4f5; }
+    .ef-pill.ef-active { background: var(--ef-accent); color: #ffffff; }
+
+    .ef-hero {
+      padding: 44px 0 32px;
+      border-bottom: 1px solid var(--ef-line);
+    }
+    .ef-hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .ef-kicker {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ef-accent);
+      margin-bottom: 10px;
+    }
+    .ef-hero h1 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.18;
+      margin-bottom: 14px;
+    }
+    .ef-hero p { font-size: 15.5px; color: var(--ef-muted); margin-bottom: 20px; max-width: 560px; }
+    .ef-search-row { display: flex; gap: 10px; max-width: 440px; }
+    .ef-search-in {
+      flex: 1;
+      height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--ef-line);
+      border-radius: 8px;
+      background: var(--ef-card);
+      font-size: 14px;
+      color: var(--ef-ink);
+      outline: none;
+    }
+    .ef-search-in:focus { border-color: var(--ef-accent); }
+    .ef-hero-card {
+      background: var(--ef-card);
+      border: 1px solid var(--ef-line);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .ef-hero-card img { width: 100%; height: 240px; object-fit: cover; }
+    .ef-hero-card-body { padding: 16px 18px; }
+    .ef-hero-card-body h2 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 18px;
+      line-height: 1.3;
+      margin-top: 4px;
+    }
+
+    .ef-section { padding: 38px 0 60px; }
+    .ef-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      gap: 12px;
+    }
+    .ef-sec-head h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 24px; }
+    .ef-count { font-size: 13px; color: var(--ef-soft); }
+
+    .ef-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .ef-card {
+      background: var(--ef-card);
+      border: 1px solid var(--ef-line);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .ef-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.06); }
+    .ef-card img { width: 100%; height: 200px; object-fit: cover; }
+    .ef-card-body { padding: 18px; display: flex; flex-direction: column; flex: 1; }
+    .ef-meta { font-size: 12px; color: var(--ef-soft); margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .ef-cat { color: var(--ef-accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .ef-card h3 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 18px;
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+    .ef-card p { font-size: 13.5px; color: var(--ef-muted); line-height: 1.55; flex: 1; }
+    .ef-read-more {
+      margin-top: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ef-accent);
+    }
+
+    .ef-footer {
+      background: #14171f;
+      color: #d4d4d8;
+      padding: 40px 0 32px;
+    }
+    .ef-foot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding-bottom: 24px;
+      border-bottom: 1px solid #272b36;
+    }
+    .ef-foot-brand {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .ef-foot-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13.5px; }
+    .ef-foot-links a:hover { color: #ffffff; }
+    .ef-foot-copy { margin-top: 20px; font-size: 12.5px; color: #9ca3af; }
+
+    .ef-modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .ef-modal-bg.ef-open { display: flex; }
+    .ef-modal {
+      background: var(--ef-card);
+      max-width: 680px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 14px;
+      padding: 28px;
+      position: relative;
+    }
+    .ef-modal-x {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--ef-line);
+      background: var(--ef-bg);
+      color: var(--ef-ink);
+      font-weight: 700;
+    }
+    .ef-modal img { width: 100%; max-height: 300px; object-fit: cover; border-radius: 10px; margin: 14px 0 18px; }
+    .ef-modal h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 24px; line-height: 1.25; padding-right: 36px; }
+    .ef-modal p { font-size: 15px; color: var(--ef-muted); margin-bottom: 14px; line-height: 1.7; }
+
+    @media (max-width: 900px) {
+      .ef-hero-grid { grid-template-columns: 1fr; }
+      .ef-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .ef-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="ef-header">
+    <div class="ef-wrap ef-head-inner">
+      <a href="#" class="ef-brand" onclick="efFilter('All'); return false;">Everything<span>For</span></a>
+      <nav class="ef-nav" aria-label="Categories">
+        <button type="button" class="ef-pill ef-active" data-cat="All">All</button>
+        <button type="button" class="ef-pill" data-cat="Style">Style</button>
+        <button type="button" class="ef-pill" data-cat="Layering">Layering</button>
+        <button type="button" class="ef-pill" data-cat="Footwear">Footwear</button>
+        <button type="button" class="ef-pill" data-cat="Denim">Denim</button>
+        <button type="button" class="ef-pill" data-cat="Tailoring">Tailoring</button>
+        <button type="button" class="ef-pill" data-cat="Guides">Guides</button>
+      </nav>
+    </div>
+  </header>
+
+  <section class="ef-hero">
+    <div class="ef-wrap ef-hero-grid">
+      <div>
+        <span class="ef-kicker">Editorial Journal</span>
+        <h1>Practical Guides for Everyday Living &amp; Modern Style</h1>
+        <p>Curated wardrobe foundations, seasonal layering tips, footwear care, and timeless lifestyle essays written for clarity and everyday use.</p>
+        <div class="ef-search-row">
+          <input id="ef-search" type="search" class="ef-search-in" placeholder="Search guides, style, footwear..." aria-label="Search articles">
+        </div>
+      </div>
+      <div class="ef-hero-card" onclick="efOpenArticle('ef-1')">
+        <img src="editorial/blazer-lago.webp" alt="Featured capsule wardrobe guide">
+        <div class="ef-hero-card-body">
+          <span class="ef-kicker" style="margin-bottom:0;">Featured Read</span>
+          <h2>How to Build a Clean Smart-Casual Capsule Wardrobe for Every Season</h2>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="ef-section">
+    <div class="ef-wrap">
+      <div class="ef-sec-head">
+        <h2>Latest Guides</h2>
+        <span id="ef-count" class="ef-count"></span>
+      </div>
+      <div id="ef-grid" class="ef-grid"></div>
+    </div>
+  </main>
+
+  <footer class="ef-footer">
+    <div class="ef-wrap">
+      <div class="ef-foot-row">
+        <div class="ef-foot-brand">Everything For</div>
+        <div class="ef-foot-links">
+          <a href="#" onclick="efOpenPage('about'); return false;">About</a>
+          <a href="#" onclick="efOpenPage('privacy'); return false;">Privacy Policy</a>
+          <a href="#" onclick="efOpenPage('terms'); return false;">Terms of Use</a>
+          <a href="#" onclick="efOpenPage('contact'); return false;">Editorial Contact</a>
+        </div>
+      </div>
+      <p class="ef-foot-copy">© 2026 Everything For. Independent digital publication. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <div id="ef-modal-bg" class="ef-modal-bg" onclick="efCloseOutside(event)">
+    <div class="ef-modal">
+      <button type="button" class="ef-modal-x" aria-label="Close" onclick="efCloseModal()">✕</button>
+      <div id="ef-modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    const EF_POSTS = [{"id":"ef-1","cat":"Style","title":"How to Build a Clean Smart-Casual Capsule Wardrobe for Every Season","excerpt":"Focus on structured knitwear, crisp neutral shirts, and versatile tailoring pieces that transition effortlessly from morning meetings to weekend dinners.","date":"December 2026","read":"4 min read","img":"editorial/blazer-lago.webp","body":["<p>Building a dependable everyday wardrobe starts with fewer, better-fitted staples rather than chasing passing micro-trends. Neutral navy, charcoal, cream, and olive form a reliable backbone that mixes cleanly across seasons.</p>","<p>Start by anchoring your closet with one unstructured blazer, two pairs of well-cut trousers, and breathable cotton shirts. When every top pairs naturally with every bottom, getting dressed takes less than two minutes.</p>","<p>Pay close attention to shoulder seams and trouser hems: a modest tailoring adjustment elevates mid-range garments far more than expensive logos ever could.</p>"]},{"id":"ef-2","cat":"Layering","title":"Mastering Autumn and Winter Layering Without Adding Unnecessary Bulk","excerpt":"Thin merino base layers, structured overshirts, and clean outer coats keep warmth locked in while preserving sharp everyday proportions.","date":"December 2026","read":"5 min read","img":"editorial/capas-otono.webp","body":["<p>Effective cold-weather dressing relies on trapping warm air between lightweight fabrics rather than wearing a single heavy sweater. A fine-gauge knit layered under a mid-weight overshirt adapts seamlessly as temperatures shift indoors and outdoors.</p>","<p>Keep darker, heavier textures on the outside and lighter tones closer to the face. This simple rule adds visual depth while keeping silhouettes crisp and modern.</p>"]},{"id":"ef-3","cat":"Footwear","title":"Chinos and Everyday Footwear: Pairing Proportions That Always Work","excerpt":"From minimalist leather trainers to suede desert boots, learn how cuff width and shoe profile determine the polish of an outfit.","date":"November 2026","read":"4 min read","img":"editorial/chinos-calzado.webp","body":["<p>Footwear quietly sets the tone for your entire outfit. Tapered cotton chinos with a clean no-break hem pair cleanly with low-profile white leather sneakers for relaxed settings or dark brown suede boots for cooler evenings.</p>","<p>Regular brushing, cedar shoe trees, and rotating pairs between wears will easily triple the lifespan of everyday leather and suede shoes.</p>"]},{"id":"ef-4","cat":"Denim","title":"Urban Denim Done Right: Choosing Wash, Weight, and Fit for Daily Wear","excerpt":"Why dark indigo selvedge and mid-wash straight cuts remain the most adaptable denim silhouettes for modern city living.","date":"November 2026","read":"4 min read","img":"editorial/denim-urbano.webp","body":["<p>A clean dark-indigo pair of jeans without heavy distressing bridges casual and smart-casual effortlessly. Look for mid-weight 12 to 14 oz cotton with minimal elastane so the fabric holds its structure over years of wear.</p>","<p>Wash denim sparingly in cold water inside-out and air dry flat to preserve both colour depth and seam integrity.</p>"]},{"id":"ef-5","cat":"Accessories","title":"Subtle Everyday Accessories That Finish an Outfit Without Overdoing It","excerpt":"Classic eyewear frames, understated watches, and structured winter knit caps bring quiet character to minimalist looks.","date":"November 2026","read":"3 min read","img":"editorial/gorro-gafas.webp","body":["<p>Great accessories never compete for attention; they echo the colours and materials already present in your outfit. Match leather watch straps roughly to belt and shoe tones, and choose eyewear frames that contrast gently with your face shape.</p>","<p>Limit daily pieces to two or three purposeful items so the overall presentation remains effortless and balanced.</p>"]},{"id":"ef-6","cat":"Tailoring","title":"Three-Piece Tailoring Revisited: Wearing Structured Pieces Separately","excerpt":"How to break apart formal suiting into smart weekend combinations that maximise value from every tailored garment.","date":"October 2026","read":"5 min read","img":"editorial/terno-tres-piezas.webp","body":["<p>Modern suiting works hardest when its components live multiple lives. Pair textured wool suit trousers with a fine crewneck sweater, or wear a structured jacket over crisp dark denim for an elevated evening look.</p>","<p>Choosing matte fabrics like flannel, hopsack, or brushed twill ensures jackets blend smoothly with casual separates.</p>"]},{"id":"ef-7","cat":"Style","title":"Light Neutral Tailoring: Styling Sand and Beige Suits Beyond Summer","excerpt":"Earth-toned tailoring pairs effortlessly with espresso knitwear, olive accents, and dark loafers throughout transitional months.","date":"October 2026","read":"4 min read","img":"editorial/traje-beige.webp","body":["<p>Beige and stone tones stand out effortlessly in rooms dominated by navy and grey. Ground lighter tailoring with darker shoes and rich chocolate or forest-green knit layers to keep the palette anchored and refined.</p>"]},{"id":"ef-8","cat":"Guides","title":"Three Effortless Outfit Formulas for Busy Weekday Mornings","excerpt":"Repeatable colour combinations and silhouette templates that eliminate decision fatigue while keeping your look sharp.","date":"October 2026","read":"4 min read","img":"editorial/tres-combinaciones.webp","body":["<p>Having three pre-tested outfit formulas removes morning guesswork: monochrome charcoal with crisp white trainers, olive trousers with an Oxford shirt, or navy knitwear layered over relaxed tailored pants.</p>"]}];
+    const EF_PAGES = {
+      about: { title: 'About Everything For', html: '<p>Everything For is an independent editorial publication dedicated to clear, practical guides on everyday style, seasonal dressing, garment care, and modern living.</p>' },
+      privacy: { title: 'Privacy Policy', html: '<p>We respect reader privacy. Everything For does not collect personal profiles or sell visitor information to third parties.</p>' },
+      terms: { title: 'Terms of Use', html: '<p>All editorial guides published on Everything For are provided for general informational and lifestyle inspiration purposes.</p>' },
+      contact: { title: 'Editorial Contact', html: '<p>For reader feedback, corrections, or editorial suggestions, please reach out through our editorial correspondence desk.</p>' }
+    };
+
+    let efCat = 'All';
+    let efQuery = '';
+
+    function efRender() {
+      const q = efQuery.trim().toLowerCase();
+      const items = EF_POSTS.filter(p => {
+        const matchCat = efCat === 'All' || p.cat === efCat;
+        const matchQ = !q || p.title.toLowerCase().includes(q) || p.excerpt.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      document.getElementById('ef-count').textContent = items.length + (items.length === 1 ? ' article' : ' articles');
+      const grid = document.getElementById('ef-grid');
+      grid.innerHTML = items.map(p => (
+        '<article class="ef-card" onclick="efOpenArticle(\'' + p.id + '\')">' +
+          '<img src="' + p.img + '" alt="' + p.title.replace(/"/g, '&quot;') + '" loading="lazy">' +
+          '<div class="ef-card-body">' +
+            '<div class="ef-meta"><span class="ef-cat">' + p.cat + '</span><span>' + p.read + '</span></div>' +
+            '<h3>' + p.title + '</h3>' +
+            '<p>' + p.excerpt + '</p>' +
+            '<span class="ef-read-more">Read guide →</span>' +
+          '</div>' +
+        '</article>'
+      )).join('');
+    }
+
+    function efFilter(cat) {
+      efCat = cat;
+      document.querySelectorAll('.ef-pill').forEach(btn => {
+        btn.classList.toggle('ef-active', btn.dataset.cat === cat);
+      });
+      efRender();
+    }
+
+    function efOpenArticle(id) {
+      const item = EF_POSTS.find(p => p.id === id);
+      if (!item) return;
+      document.getElementById('ef-modal-content').innerHTML =
+        '<span class="ef-kicker">' + item.cat + ' · ' + item.date + '</span>' +
+        '<h2>' + item.title + '</h2>' +
+        '<img src="' + item.img + '" alt="' + item.title.replace(/"/g, '&quot;') + '">' +
+        item.body.join('');
+      document.getElementById('ef-modal-bg').classList.add('ef-open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function efOpenPage(key) {
+      const page = EF_PAGES[key];
+      if (!page) return;
+      document.getElementById('ef-modal-content').innerHTML = '<h2>' + page.title + '</h2><div style="margin-top:14px;">' + page.html + '</div>';
+      document.getElementById('ef-modal-bg').classList.add('ef-open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function efCloseModal() {
+      document.getElementById('ef-modal-bg').classList.remove('ef-open');
+      document.body.style.overflow = '';
+    }
+    function efCloseOutside(ev) { if (ev.target === document.getElementById('ef-modal-bg')) efCloseModal(); }
+
+    document.querySelectorAll('.ef-pill').forEach(btn => {
+      btn.addEventListener('click', () => efFilter(btn.dataset.cat));
+    });
+    document.getElementById('ef-search').addEventListener('input', ev => {
+      efQuery = ev.target.value || '';
+      efRender();
+    });
+    document.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') efCloseModal();
+    });
+
+    efRender();
+  </script>
+</body>
+</html>
