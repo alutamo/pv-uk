@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "pv-olivia-cloudflare",
+  "name": "pv-uk",
   "main": "_worker.js",
   "compatibility_date": "2025-11-19",
   "keep_vars": true,
