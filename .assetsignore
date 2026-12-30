@@ -3,3 +3,6 @@ wrangler.jsonc
 .assetsignore
 .gitignore
 supabase_schema.sql
+.git/
+.wrangler/
+node_modules/
