@@ -658,7 +658,10 @@ async function sendMetaEvent(eventName, request, url, env, metaTrack, cf, visito
   try {
     const pixelId = String(env.META_PIXEL_ID || '').trim();
     const accessToken = String(env.META_CAPI_TOKEN || '').trim();
-    if (!pixelId || !accessToken) return;
+    if (!pixelId || !accessToken) {
+      console.warn('[META_CAPI] skipped', eventName, { hasPixel: Boolean(pixelId), hasToken: Boolean(accessToken) });
+      return;
+    }
 
     const nowMs = Date.now();
     const eventTime = Math.floor(nowMs / 1000);
@@ -710,12 +713,25 @@ async function sendMetaEvent(eventName, request, url, env, metaTrack, cf, visito
     }
 
     const endpoint = `https://graph.facebook.com/v21.0/${encodeURIComponent(pixelId)}/events?access_token=${encodeURIComponent(accessToken)}`;
-    await fetch(endpoint, {
+    const resp = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-  } catch (err) {}
+    const respText = (await resp.text()).slice(0, 300);
+    if (!resp.ok) {
+      console.error('[META_CAPI] error', eventName, resp.status, respText);
+    } else {
+      console.log('[META_CAPI] ok', eventName, resp.status, {
+        hasFbc: Boolean(userData.fbc),
+        hasFbp: Boolean(userData.fbp),
+        hasExtId: Boolean(userData.external_id),
+        testMode: Boolean(payload.test_event_code)
+      }, respText);
+    }
+  } catch (err) {
+    console.error('[META_CAPI] exception', eventName, String(err && err.message ? err.message : err));
+  }
 }
 
 async function serveFile(targetPath, request, env, setCookieHeaders) {
