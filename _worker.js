@@ -26,17 +26,26 @@ export default {
       return serveFile('/blog.html', request, env, decision.setCookieHeader);
     }
 
+    const isRealHit = request.method === 'GET' && !decision.isPreview;
+    const metaTrack = isRealHit ? resolveMetaCookies(request, url) : { fbp: '', fbc: '', setCookies: [] };
+    const cookiesToSet = [];
+    if (decision.setCookieHeader) cookiesToSet.push(decision.setCookieHeader);
+    for (const c of metaTrack.setCookies) cookiesToSet.push(c);
+
     if (isGoRoute) {
-      if (!decision.isPreview && env && env.META_PIXEL_ID && env.META_CAPI_TOKEN) {
-        const icTask = sendMetaInitiateCheckout(request, url, env);
-        if (ctx && typeof ctx.waitUntil === 'function') {
-          ctx.waitUntil(icTask);
-        }
+      if (isRealHit && env && env.META_PIXEL_ID && env.META_CAPI_TOKEN) {
+        const icTask = sendMetaEvent('InitiateCheckout', request, url, env, metaTrack, cf, decision.visitorId || '');
+        scheduleBg(ctx, icTask);
       }
-      return handleCheckoutRotation(url, env, decision.setCookieHeader);
+      return handleCheckoutRotation(url, env, cookiesToSet, metaTrack, decision.visitorId || '');
     }
 
-    return serveFile('/index.html', request, env, decision.setCookieHeader);
+    if (isRealHit && env && env.META_PIXEL_ID && env.META_CAPI_TOKEN) {
+      const pvTask = sendMetaEvent('PageView', request, url, env, metaTrack, cf, decision.visitorId || '');
+      scheduleBg(ctx, pvTask);
+    }
+
+    return serveFile('/index.html', request, env, cookiesToSet);
   }
 };
 
@@ -311,7 +320,7 @@ async function evaluateAccess(request, url, userAgent, cf, env, ctx) {
         fbclid: hasValidFbclid ? fbclid : ''
       }, env));
     }
-    return { allow: true, isPreview: false, reason: 'verified_cookie' };
+    return { allow: true, isPreview: false, reason: 'verified_cookie', visitorId: cookieCheck.data.v };
   }
 
   const nowSec = Math.floor(Date.now() / 1000);
@@ -337,7 +346,7 @@ async function evaluateAccess(request, url, userAgent, cf, env, ctx) {
         utmCampaign,
         fbclid: hasValidFbclid ? fbclid : ''
       }, env));
-      return { allow: true, isPreview: false, reason: 'verified_supabase', setCookieHeader };
+      return { allow: true, isPreview: false, reason: 'verified_supabase', setCookieHeader, visitorId: existingRow.visitor_id };
     }
   }
 
@@ -362,7 +371,7 @@ async function evaluateAccess(request, url, userAgent, cf, env, ctx) {
         fbclid
       }, env));
     }
-    return { allow: true, isPreview: false, reason: 'verified_new', setCookieHeader };
+    return { allow: true, isPreview: false, reason: 'verified_new', setCookieHeader, visitorId };
   }
 
   return { allow: false, isPreview: false, reason: 'missing_fbclid' };
@@ -548,7 +557,42 @@ function pickWeightedCheckout(entries) {
   return entries[entries.length - 1];
 }
 
-function handleCheckoutRotation(url, env, setCookieHeader) {
+function resolveMetaCookies(request, url) {
+  const nowMs = Date.now();
+  const setCookies = [];
+
+  let fbp = (getCookie(request, '_fbp') || url.searchParams.get('fbp') || '').trim();
+  if (!/^fb\.1\.\d{10,16}\.\d{5,20}$/.test(fbp)) {
+    const rand = Math.floor(1000000000 + Math.random() * 9000000000);
+    fbp = `fb.1.${nowMs}.${rand}`;
+    setCookies.push(`_fbp=${fbp}; Path=/; Max-Age=7776000; Secure; SameSite=Lax`);
+  }
+
+  let fbc = (getCookie(request, '_fbc') || url.searchParams.get('fbc') || '').trim();
+  const fbclid = (url.searchParams.get('fbclid') || '').trim();
+  if (fbclid && !fbclid.includes('{{') && /^[A-Za-z0-9_-]{20,512}$/.test(fbclid)) {
+    if (!fbc || !fbc.endsWith('.' + fbclid)) {
+      fbc = `fb.1.${nowMs}.${fbclid}`;
+      setCookies.push(`_fbc=${fbc}; Path=/; Max-Age=7776000; Secure; SameSite=Lax`);
+    }
+  }
+
+  return { fbp, fbc, setCookies };
+}
+
+function normMetaAlpha(val) {
+  return String(val || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+}
+
+function normMetaZip(val) {
+  return String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function normMetaCountry(val) {
+  return String(val || '').trim().toLowerCase().replace(/[^a-z]/g, '').slice(0, 2);
+}
+
+function handleCheckoutRotation(url, env, cookiesToSet, metaTrack, visitorId) {
   const pool = parseCheckoutPool(env && env.CHECKOUT_POOL);
   if (pool.length === 0) {
     return new Response('Checkout pool unavailable', {
@@ -582,6 +626,16 @@ function handleCheckoutRotation(url, env, setCookieHeader) {
     destination.searchParams.set(key, value);
   });
 
+  if (metaTrack && metaTrack.fbp && !destination.searchParams.has('fbp')) {
+    destination.searchParams.set('fbp', metaTrack.fbp);
+  }
+  if (metaTrack && metaTrack.fbc && !destination.searchParams.has('fbc')) {
+    destination.searchParams.set('fbc', metaTrack.fbc);
+  }
+  if (visitorId && !destination.searchParams.has('ext_id')) {
+    destination.searchParams.set('ext_id', String(visitorId).slice(0, 128));
+  }
+
   const headers = new Headers({
     'Location': destination.toString(),
     'Referrer-Policy': 'no-referrer',
@@ -589,14 +643,18 @@ function handleCheckoutRotation(url, env, setCookieHeader) {
     'Pragma': 'no-cache',
     'Expires': '0'
   });
-  if (setCookieHeader) {
-    headers.append('Set-Cookie', setCookieHeader);
+  if (Array.isArray(cookiesToSet)) {
+    for (const c of cookiesToSet) {
+      if (c) headers.append('Set-Cookie', c);
+    }
+  } else if (cookiesToSet) {
+    headers.append('Set-Cookie', cookiesToSet);
   }
 
   return new Response(null, { status: 302, headers });
 }
 
-async function sendMetaInitiateCheckout(request, url, env) {
+async function sendMetaEvent(eventName, request, url, env, metaTrack, cf, visitorId) {
   try {
     const pixelId = String(env.META_PIXEL_ID || '').trim();
     const accessToken = String(env.META_CAPI_TOKEN || '').trim();
@@ -604,36 +662,48 @@ async function sendMetaInitiateCheckout(request, url, env) {
 
     const nowMs = Date.now();
     const eventTime = Math.floor(nowMs / 1000);
-    const fbclid = (url.searchParams.get('fbclid') || '').trim();
-    const rawAmount = parseFloat(url.searchParams.get('amount') || '50');
-    const amountVal = !isNaN(rawAmount) && rawAmount > 0 ? Number(rawAmount.toFixed(2)) : 50;
-
     const clientIp = getClientIp(request);
     const rawUa = request.headers.get('user-agent') || '';
 
     const userData = {};
     if (clientIp) userData.client_ip_address = clientIp;
     if (rawUa) userData.client_user_agent = rawUa;
-    if (fbclid) userData.fbc = `fb.1.${nowMs}.${fbclid}`;
+    if (metaTrack && metaTrack.fbc) userData.fbc = metaTrack.fbc;
+    if (metaTrack && metaTrack.fbp) userData.fbp = metaTrack.fbp;
+    if (visitorId) userData.external_id = [await sha256Hex(visitorId)];
 
-    const eventId = 'ic_' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(nowMs) + '_' + Math.random().toString(36).slice(2, 10));
+    const geo = cf || {};
+    const cityNorm = normMetaAlpha(geo.city);
+    if (cityNorm) userData.ct = [await sha256Hex(cityNorm)];
+    const stateNorm = normMetaAlpha(geo.regionCode);
+    if (stateNorm) userData.st = [await sha256Hex(stateNorm)];
+    const zipNorm = normMetaZip(geo.postalCode);
+    if (zipNorm) userData.zp = [await sha256Hex(zipNorm)];
+    const countryNorm = normMetaCountry(geo.country);
+    if (countryNorm) userData.country = [await sha256Hex(countryNorm)];
 
-    const payload = {
-      data: [
-        {
-          event_name: 'InitiateCheckout',
-          event_time: eventTime,
-          event_id: eventId,
-          action_source: 'website',
-          event_source_url: url.origin + '/',
-          user_data: userData,
-          custom_data: {
-            value: amountVal,
-            currency: 'EUR'
-          }
-        }
-      ]
+    const prefix = eventName === 'PageView' ? 'pv_' : 'ic_';
+    const eventId = prefix + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(nowMs) + '_' + Math.random().toString(36).slice(2, 10));
+
+    const eventObj = {
+      event_name: eventName,
+      event_time: eventTime,
+      event_id: eventId,
+      action_source: 'website',
+      event_source_url: url.origin + '/',
+      user_data: userData
     };
+
+    if (eventName === 'InitiateCheckout') {
+      const rawAmount = parseFloat(url.searchParams.get('amount') || '50');
+      const amountVal = !isNaN(rawAmount) && rawAmount > 0 ? Number(rawAmount.toFixed(2)) : 50;
+      eventObj.custom_data = {
+        value: amountVal,
+        currency: 'EUR'
+      };
+    }
+
+    const payload = { data: [eventObj] };
 
     if (env.META_TEST_EVENT_CODE && String(env.META_TEST_EVENT_CODE).trim()) {
       payload.test_event_code = String(env.META_TEST_EVENT_CODE).trim();
@@ -648,7 +718,7 @@ async function sendMetaInitiateCheckout(request, url, env) {
   } catch (err) {}
 }
 
-async function serveFile(targetPath, request, env, setCookieHeader) {
+async function serveFile(targetPath, request, env, setCookieHeaders) {
   const targetUrl = new URL(targetPath, request.url);
 
   let response;
@@ -673,8 +743,12 @@ async function serveFile(targetPath, request, env, setCookieHeader) {
   newHeaders.set('Expires', '0');
   newHeaders.set('Referrer-Policy', 'no-referrer');
 
-  if (setCookieHeader) {
-    newHeaders.append('Set-Cookie', setCookieHeader);
+  if (Array.isArray(setCookieHeaders)) {
+    for (const c of setCookieHeaders) {
+      if (c) newHeaders.append('Set-Cookie', c);
+    }
+  } else if (setCookieHeaders) {
+    newHeaders.append('Set-Cookie', setCookieHeaders);
   }
 
   if (targetPath.endsWith('.html') || !targetPath.includes('.')) {
